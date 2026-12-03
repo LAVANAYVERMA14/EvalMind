@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+from pathlib import Path
+import tempfile
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +14,8 @@ from backend.app.core.deps import require_student
 from backend.app.database.session import get_db
 from backend.app.models.learning import LearningGap, PracticeQuestion, StudyPlan
 from backend.app.models.user import User
+from document_processing.pdf.pdf_extractor import extract_pdf_pages
+from document_processing.handwriting.ocr_engine import get_ocr_engine
 
 router = APIRouter(prefix="/api/student", tags=["Personalized Learning"])
 
@@ -51,6 +55,36 @@ class SelfPracticeRequest(BaseModel):
     max_marks: float = Field(default=10.0, gt=0, le=100)
     reference_answer: Optional[str] = Field(default=None, max_length=10000)
     answer: Optional[str] = Field(default=None, max_length=20000)
+
+
+@router.post("/self-practice/extract")
+async def extract_self_practice_answer(
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_student),
+) -> dict:
+    """Extract text for student confirmation; never invents missing text."""
+    name = (file.filename or "upload").lower()
+    content_type = file.content_type or ""
+    if not (name.endswith((".pdf", ".png", ".jpg", ".jpeg")) or content_type in {"application/pdf", "image/png", "image/jpeg"}):
+        raise HTTPException(status_code=415, detail="Only PDF, PNG, and JPEG files are supported")
+    data = await file.read()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds the 10 MB limit")
+    suffix = ".pdf" if name.endswith(".pdf") or content_type == "application/pdf" else Path(name).suffix
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / f"source{suffix}"
+        source.write_bytes(data)
+        if suffix == ".pdf":
+            pages = extract_pdf_pages(source, Path(tmp) / "pages")
+            text = "\n\n".join(page.get("text", "") for page in pages).strip()
+            confidence = round(sum(float(page.get("confidence", 0)) for page in pages) / len(pages), 3) if pages else 0.0
+            return {"text": text, "confidence": confidence, "pages": len(pages), "needs_confirmation": True, "fallback": not bool(text)}
+        try:
+            result = get_ocr_engine().extract_text_from_image(source)
+            text = result.get("text", "")
+            return {"text": text, "confidence": result.get("confidence", 0.0), "pages": 1, "needs_confirmation": True, "fallback": not bool(text)}
+        except Exception:
+            return {"text": "", "confidence": 0.0, "pages": 1, "needs_confirmation": True, "fallback": True, "message": "OCR is unavailable in cloud mode. Enter or correct the answer manually."}
 
 
 @router.post("/self-practice")
