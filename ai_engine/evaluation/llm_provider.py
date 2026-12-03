@@ -60,11 +60,20 @@ def _request(url: str, *, headers: Optional[Dict[str, str]] = None, payload: Dic
 
 def _parse_json(response: httpx.Response, provider: str) -> Dict[str, Any]:
     data = response.json()
+    if response.status_code >= 400:
+        error = data.get("error") if isinstance(data, dict) else None
+        message = error.get("message", "provider request failed") if isinstance(error, dict) else "provider request failed"
+        raise RuntimeError(f"{provider} request failed ({response.status_code}): {message[:240]}")
     if provider == "openai":
         content = data["choices"][0]["message"]["content"]
         usage = data.get("usage") or {}
     elif provider == "gemini":
-        content = data["candidates"][0]["content"]["parts"][0]["text"]
+        candidates = data.get("candidates") or []
+        parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+        text_parts = [part.get("text") for part in parts if isinstance(part, dict) and part.get("text")]
+        if not text_parts:
+            raise RuntimeError("gemini response contained no text candidate")
+        content = "".join(text_parts)
         usage = data.get("usageMetadata") or {}
     else:
         content = data["message"]["content"]
