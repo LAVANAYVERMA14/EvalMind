@@ -20,11 +20,11 @@ def upgrade() -> None:
     existing = {column["name"] for column in inspector.get_columns("evaluations")}
 
     additions = [
-        ("provider_name", sa.String(length=80), "local-sentence-transformer"),
+        ("provider_name", sa.String(length=80), "'local-sentence-transformer'"),
         ("evaluation_version", sa.Integer(), "1"),
-        ("confidence_level", sa.String(length=20), "Medium"),
-        ("review_reasons", sa.JSON(), "[]"),
-        ("question_version_snapshot", sa.JSON(), "{}"),
+        ("confidence_level", sa.String(length=20), "'Medium'"),
+        ("review_reasons", sa.JSON(), "'[]'"),
+        ("question_version_snapshot", sa.JSON(), "'{}'"),
     ]
     for name, column_type, default in additions:
         if name not in existing:
