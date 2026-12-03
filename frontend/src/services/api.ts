@@ -1,0 +1,29 @@
+import axios from 'axios'
+
+const baseURL = import.meta.env.VITE_API_BASE_URL || ''
+
+export const api = axios.create({
+  baseURL,
+  timeout: 60000,
+})
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('evalmind_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+export function getApiErrorMessage(err: unknown, fallback = 'Request failed'): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail) && detail.length > 0) {
+      return detail.map((d) => d?.msg || JSON.stringify(d)).join(', ')
+    }
+    return err.message || fallback
+  }
+  if (err instanceof Error) return err.message
+  return fallback
+}

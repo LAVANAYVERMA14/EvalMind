@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.card-surface {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#172338] dark:shadow-none transition-colors duration-150;
+}
+
+.panel-surface {
+  @apply rounded-xl border border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-[#111B2E];
+}
