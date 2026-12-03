@@ -178,6 +178,17 @@ def self_practice(
             "label": "AI Practice Evaluation — Not Official Examination Marks"}
 
 
+@router.get("/self-practice/history")
+def self_practice_history(
+    current_user: User = Depends(require_student),
+    db: Session = Depends(get_db),
+) -> List[dict]:
+    items = db.scalars(select(PracticeQuestion).where(PracticeQuestion.student_id == current_user.id).order_by(PracticeQuestion.created_at.desc())).all()
+    return [{"id": item.id, "question": item.question_prompt, "topic": item.topic, "difficulty": item.difficulty,
+             "score": item.attempt_score, "answer": item.student_attempt, "model_answer": item.model_answer,
+             "feedback": item.attempt_feedback, "created_at": item.created_at.isoformat(), "completed": item.is_completed} for item in items]
+
+
 @router.get("/knowledge-gaps")
 def list_knowledge_gaps(
     current_user: User = Depends(require_student),
