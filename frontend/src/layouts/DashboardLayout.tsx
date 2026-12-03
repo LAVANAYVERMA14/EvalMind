@@ -44,6 +44,7 @@ const STUDENT_NAV: NavItem[] = [
 const TEACHER_NAV: NavItem[] = [
   { label: 'Dashboard', to: '/teacher/dashboard', icon: LayoutDashboard },
   { label: 'Exams & Rubrics', to: '/teacher/exams', icon: BookOpen },
+  { label: 'College Exam Evaluation', to: '/teacher/college-exams', icon: ClipboardCheck },
   { label: 'Bulk Grading', to: '/teacher/bulk-upload', icon: Upload },
   { label: 'Human-AI Review', to: '/teacher/reviews', icon: Users },
   { label: 'Calibration & Evidence', to: '/teacher/calibration', icon: BarChart3 },

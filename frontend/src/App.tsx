@@ -19,6 +19,7 @@ const SyllabusTrackerPage = lazy(() => import('./pages/SyllabusTrackerPage').the
 const TeacherAnalyticsPage = lazy(() => import('./pages/TeacherAnalyticsPage').then(m => ({default: m.TeacherAnalyticsPage})))
 const TeacherBulkUploadPage = lazy(() => import('./pages/TeacherBulkUploadPage').then(m => ({default: m.TeacherBulkUploadPage})))
 const TeacherCalibrationPage = lazy(() => import('./pages/TeacherCalibrationPage').then(m => ({default: m.TeacherCalibrationPage})))
+const CollegeExamEvaluationPage = lazy(() => import('./pages/CollegeExamEvaluationPage').then(m => ({default: m.CollegeExamEvaluationPage})))
 const TeacherDashboardPage = lazy(() => import('./pages/TeacherDashboardPage').then(m => ({default: m.TeacherDashboardPage})))
 const TeacherExamsPage = lazy(() => import('./pages/TeacherExamsPage').then(m => ({default: m.TeacherExamsPage})))
 const TeacherQuestionGeneratorPage = lazy(() => import('./pages/TeacherQuestionGeneratorPage').then(m => ({default: m.TeacherQuestionGeneratorPage})))
@@ -66,6 +67,7 @@ export function App() {
               <Route path="/teacher/bulk-upload" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherBulkUploadPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/teacher/reviews" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherReviewsPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/teacher/calibration" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherCalibrationPage /></DashboardLayout></ProtectedRoute>} />
+              <Route path="/teacher/college-exams" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><CollegeExamEvaluationPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/teacher/analytics" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherAnalyticsPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/teacher/question-generator" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherQuestionGeneratorPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/teacher/resources" element={<ProtectedRoute allowedRole="TEACHER"><DashboardLayout><TeacherResourcesPage /></DashboardLayout></ProtectedRoute>} />
