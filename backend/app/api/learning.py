@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai_engine.evaluation.rubric_evaluator import evaluate_answer_against_rubric
+from ai_engine.evaluation.llm_provider import call_configured_llm_json
 from backend.app.core.deps import require_student
 from backend.app.database.session import get_db
 from backend.app.models.learning import LearningGap, PracticeQuestion, StudyPlan
@@ -41,6 +42,64 @@ class StudyPlanCreate(BaseModel):
     daily_hours: float = Field(gt=0, le=16, default=2.0)
     syllabus_topics: List[str] = Field(default_factory=list)
     weak_topics: List[str] = Field(default_factory=list)
+
+
+class SelfPracticeRequest(BaseModel):
+    question: str = Field(min_length=10, max_length=5000)
+    topic: str = Field(default="General", min_length=2, max_length=120)
+    difficulty: str = Field(default="Medium", pattern="^(Easy|Medium|Hard)$")
+    max_marks: float = Field(default=10.0, gt=0, le=100)
+    reference_answer: Optional[str] = Field(default=None, max_length=10000)
+    answer: Optional[str] = Field(default=None, max_length=20000)
+
+
+@router.post("/self-practice")
+def self_practice(
+    payload: SelfPracticeRequest,
+    current_user: User = Depends(require_student),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Evaluate a private student-created practice question.
+
+    Generated reference material is created independently before the submitted
+    answer is scored. Results are practice-only and never enter examinations.
+    """
+    reference = (payload.reference_answer or "").strip()
+    rubric = [{"criterion_name": "Concept Mastery", "description": f"Accurately explains {payload.topic}",
+               "max_marks": payload.max_marks, "expected_points": [payload.topic]}]
+    if not reference:
+        generated = call_configured_llm_json(
+            "Generate an answer key independently of any student answer. Return JSON only.",
+            f"Question: {payload.question}\nTopic: {payload.topic}\nDifficulty: {payload.difficulty}\n"
+            f"Return keys: model_answer (string), key_concepts (array of strings), criteria (array of objects "
+            f"with criterion_name, description, max_marks, expected_points). Total marks must equal {payload.max_marks}.",
+        ) or {}
+        reference = str(generated.get("model_answer") or "")
+        generated_criteria = generated.get("criteria")
+        if isinstance(generated_criteria, list) and generated_criteria:
+            rubric = generated_criteria
+    if not reference:
+        raise HTTPException(status_code=503, detail="Reference answer is required when Gemini is unavailable")
+
+    item = PracticeQuestion(student_id=current_user.id, topic=payload.topic,
+                            difficulty=payload.difficulty, question_prompt=payload.question,
+                            model_answer=reference, revision_material="AI Practice Evaluation — Not Official Examination Marks")
+    db.add(item)
+    db.flush()
+    result = None
+    if payload.answer and payload.answer.strip():
+        result = evaluate_answer_against_rubric(
+            question_prompt=payload.question, student_answer=payload.answer.strip(),
+            reference_answer=reference, max_marks=payload.max_marks, rubric_criteria=rubric,
+        )
+        item.student_attempt = payload.answer.strip()
+        item.attempt_score = result.get("ai_score")
+        item.attempt_feedback = "AI Practice Evaluation — Not Official Examination Marks"
+        item.is_completed = True
+    db.commit()
+    return {"id": item.id, "question": payload.question, "topic": payload.topic,
+            "model_answer": reference, "rubric": rubric, "evaluation": result,
+            "label": "AI Practice Evaluation — Not Official Examination Marks"}
 
 
 @router.get("/knowledge-gaps")

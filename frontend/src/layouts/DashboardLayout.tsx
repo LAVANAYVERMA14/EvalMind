@@ -35,6 +35,7 @@ const STUDENT_NAV: NavItem[] = [
   { label: 'Answer Studio', to: '/student/answer-studio', icon: Sparkles },
   { label: 'Knowledge Gaps', to: '/student/knowledge-gaps', icon: BrainCircuit },
   { label: 'Practice Loop', to: '/student/practice', icon: Sparkles },
+  { label: 'Self Practice', to: '/student/self-practice', icon: Sparkles },
   { label: 'Exam Planner', to: '/student/study-plan', icon: CalendarClock },
   { label: 'Mock Exam', to: '/student/mock-exam', icon: ClipboardCheck },
   { label: 'Syllabus & Map', to: '/student/syllabus', icon: BookOpen },

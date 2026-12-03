@@ -13,6 +13,7 @@ const MockExamPage = lazy(() => import('./pages/MockExamPage').then(m => ({defau
 const PracticeLoopPage = lazy(() => import('./pages/PracticeLoopPage').then(m => ({default: m.PracticeLoopPage})))
 const StudentDashboardPage = lazy(() => import('./pages/StudentDashboardPage').then(m => ({default: m.StudentDashboardPage})))
 const StudyPlanPage = lazy(() => import('./pages/StudyPlanPage').then(m => ({default: m.StudyPlanPage})))
+const SelfPracticePage = lazy(() => import('./pages/SelfPracticePage').then(m => ({default: m.SelfPracticePage})))
 const SubmitAnswerPage = lazy(() => import('./pages/SubmitAnswerPage').then(m => ({default: m.SubmitAnswerPage})))
 const SyllabusTrackerPage = lazy(() => import('./pages/SyllabusTrackerPage').then(m => ({default: m.SyllabusTrackerPage})))
 const TeacherAnalyticsPage = lazy(() => import('./pages/TeacherAnalyticsPage').then(m => ({default: m.TeacherAnalyticsPage})))
@@ -54,6 +55,7 @@ export function App() {
               <Route path="/student/answer-studio" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><AnswerStudioPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/student/knowledge-gaps" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><KnowledgeGapsPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/student/practice" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><PracticeLoopPage /></DashboardLayout></ProtectedRoute>} />
+              <Route path="/student/self-practice" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><SelfPracticePage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/student/study-plan" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><StudyPlanPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/student/mock-exam" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><MockExamPage /></DashboardLayout></ProtectedRoute>} />
               <Route path="/student/syllabus" element={<ProtectedRoute allowedRole="STUDENT"><DashboardLayout><SyllabusTrackerPage /></DashboardLayout></ProtectedRoute>} />
