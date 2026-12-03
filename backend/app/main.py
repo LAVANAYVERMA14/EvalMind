@@ -104,7 +104,8 @@ def create_app() -> FastAPI:
 
     @app.get("/api/models/readiness")
     def model_readiness() -> dict:
-        if settings.DEPLOYMENT_MODE.lower() == "free-cloud":
+        runtime_settings = get_settings()
+        if runtime_settings.DEPLOYMENT_MODE.lower() == "free-cloud":
             return {"ready": True, "mode": "free-cloud", "voice": {"ready": False, "provider": "gemini-multimodal-or-manual"}, "ocr": {"trocr": False, "easyocr": False, "provider": "gemini-multimodal-or-manual"}}
         result = {"voice": {"ready": False}, "ocr": {"trocr": False, "easyocr": False}}
         try:
