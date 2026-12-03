@@ -50,7 +50,7 @@ async def evaluate_single_college_paper(
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         root.mkdir(exist_ok=True)
-    def extract(data: bytes, name: str, mime: str, folder: str, purpose: str) -> str:
+        def extract(data: bytes, name: str, mime: str, folder: str, purpose: str) -> str:
             out = root / folder
             out.mkdir()
             source = out / (Path(name).name or "upload.pdf")
