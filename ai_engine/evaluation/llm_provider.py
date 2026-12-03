@@ -1,6 +1,7 @@
 """Provider-neutral, bounded structured-output calls for optional LLM assistance."""
 
 import json
+import base64
 import logging
 import random
 import threading
@@ -97,29 +98,30 @@ def call_configured_llm_json(system_prompt: str, user_prompt: str, timeout: floa
         return None
     try:
         if provider == "openai":
-            response = _request(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY}"},
-                payload={"model": settings.OPENAI_MODEL, "response_format": {"type": "json_object"}, "temperature": 0.1,
-                         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]},
-            )
+            response = _request("https://api.openai.com/v1/chat/completions", headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY}"}, payload={"model": settings.OPENAI_MODEL, "response_format": {"type": "json_object"}, "temperature": 0.1, "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]})
         elif provider == "gemini":
-            response = _request(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent",
-                headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-                payload={"contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
-                         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}},
-            )
+            response = _request(f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent", headers={"x-goog-api-key": settings.GEMINI_API_KEY}, payload={"contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}})
         elif provider == "ollama":
-            response = _request(
-                f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/chat",
-                payload={"model": settings.OLLAMA_MODEL, "format": "json", "stream": False,
-                         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]},
-            )
+            response = _request(f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/chat", payload={"model": settings.OLLAMA_MODEL, "format": "json", "stream": False, "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]})
         else:
             return None
         return _parse_json(response, provider)
     except Exception as exc:
         _record(failures=1)
         logger.warning("Configured LLM provider '%s' unavailable; using local fallback (%s).", provider, type(exc).__name__)
+        return None
+
+
+def call_configured_llm_multimodal_json(system_prompt: str, user_prompt: str, media_bytes: bytes, mime_type: str) -> Optional[Dict[str, Any]]:
+    """Extract structured data from one image/PDF using Gemini."""
+    settings = get_settings()
+    if settings.LLM_PROVIDER.lower().strip() != "gemini" or not is_llm_configured():
+        return None
+    try:
+        encoded = base64.b64encode(media_bytes).decode("ascii")
+        response = _request(f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent", headers={"x-goog-api-key": settings.GEMINI_API_KEY}, payload={"contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}, {"inline_data": {"mime_type": mime_type, "data": encoded}}]}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.0}})
+        return _parse_json(response, "gemini")
+    except Exception as exc:
+        _record(failures=1)
+        logger.warning("Configured multimodal provider unavailable (%s).", type(exc).__name__)
         return None
