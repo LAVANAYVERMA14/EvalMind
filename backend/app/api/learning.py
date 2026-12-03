@@ -16,6 +16,7 @@ from backend.app.models.learning import LearningGap, PracticeQuestion, StudyPlan
 from backend.app.models.user import User
 from document_processing.pdf.pdf_extractor import extract_pdf_pages
 from document_processing.handwriting.ocr_engine import get_ocr_engine
+from voice_processing.transcriber import transcribe_audio_file
 
 router = APIRouter(prefix="/api/student", tags=["Personalized Learning"])
 
@@ -95,6 +96,28 @@ async def extract_self_practice_answer(
         if text:
             return {"text": text, "confidence": float(extracted.get("confidence", 0.0) or 0.0), "pages": 1, "needs_confirmation": True, "fallback": False, "uncertain_regions": extracted.get("uncertain_regions", [])}
         return {"text": "", "confidence": 0.0, "pages": 1, "needs_confirmation": True, "fallback": True, "message": "OCR and Gemini image extraction are unavailable. Enter or correct the answer manually."}
+
+
+@router.post("/self-practice/transcribe")
+async def transcribe_self_practice_answer(
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_student),
+) -> dict:
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in {".wav", ".mp3", ".m4a", ".ogg", ".webm"}:
+        raise HTTPException(status_code=415, detail="Only WAV, MP3, M4A, OGG, and WebM audio is supported")
+    data = await file.read()
+    if len(data) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio exceeds the 25 MB limit")
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / f"audio{ext}"
+        source.write_bytes(data)
+        try:
+            result = transcribe_audio_file(source)
+        except Exception:
+            result = {"transcript": "", "engine": "unavailable", "status": "manual_required", "error": "Transcription is unavailable in cloud mode."}
+    transcript = result.get("transcript") or ""
+    return {"transcript": transcript, "engine": result.get("engine"), "status": result.get("status"), "error": result.get("error"), "needs_confirmation": True, "fallback": not bool(transcript)}
 
 
 @router.post("/self-practice")
